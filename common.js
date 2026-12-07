@@ -11,6 +11,7 @@
      §8  → .rv に .on ／ nav.mo-ready ／ 各要素の --i
      §9  → .faq .mo-a の実測 height
      §14 → .cs-rail の .cs-ready ／ .case の .is-cs-active（common.css §15-2）
+     §15 → .chx の .chx-ready ／ .chx-panel の .is-active ／ .chx-pager（common.css §9）
    ・window スクロールの購読は §6 の1本のみ。他所で
      addEventListener('scroll') を増やさないこと（rAF の間引きが効かなくなる）
    ・ページ側HTMLに必要なのは window.CFI_CONFIG の宣言のみ。
@@ -1509,6 +1510,106 @@
       });
       /* 保険：§8 のフォールバック（4.7秒）より後に必ず複製を開く */
       setTimeout(openClones, 5100);
+    });
+  })();
+  /* ------------------------------------------------------------
+     15. CHALLENGES：インデックス＋詳細パネル（.chx[data-chx]）
+         ・見た目は common.css §9 が唯一の正。JSは .chx-ready の付与、
+           選択状態（aria-selected / tabindex / .is-active）の切替、
+           送りボタンと進捗ドット（.chx-pager）の生成だけを担う
+         ・起動できなかった場合は何もしない＝ CSS の静的表示（全件縦積み）
+           のまま残る。.chx-ready を付けるのは必要な要素が揃ったときだけ
+         ・WAI-ARIA Tabs パターン（縦）に準拠：
+             ↑↓（768px以下は ←→ も可）… 前後のタブへ移動して即切替
+             Home / End              … 先頭／末尾へ
+           ロービングタブインデックス（選択中のみ tabindex=0）
+         ・自動送りは持たない（読んでいる途中で切り替わるのを避けるため）
+         ・window スクロールは購読しない（§6 の1本のみという原則）
+         ・狭幅で選択中タブを見える位置へ寄せるのは .chx-idx の scrollTo のみ。
+           scrollIntoView は使わない（STUDIO の外枠ごとスクロールするため）
+         ・パネルは同一セルに重ねて高さを固定しているため、切替で文書高は
+           変わらない。CFI.remeasure の呼び出しは不要
+     ------------------------------------------------------------ */
+  (function initChallenges() {
+    each(document.querySelectorAll(".chx[data-chx]"), function (box) {
+      if (box.dataset.chxDone === "1") return;
+
+      var idx    = box.querySelector(".chx-idx");
+      var wrap   = box.querySelector(".chx-panels");
+      var tabs   = idx ? Array.prototype.slice.call(idx.querySelectorAll(".chx-tab")) : [];
+      var panels = wrap ? Array.prototype.slice.call(wrap.querySelectorAll(".chx-panel")) : [];
+      if (!tabs.length || tabs.length !== panels.length) return;   /* 静的表示のまま */
+      box.dataset.chxDone = "1";
+
+      var N = tabs.length;
+      var cur = 0;
+      tabs.forEach(function (t, i) {
+        if (t.getAttribute("aria-selected") === "true") cur = i;
+      });
+
+      /* ▼ 送り／進捗（マークアップはここで生成。HTMLに手書きしない） */
+      var pager = document.createElement("div");
+      pager.className = "chx-pager";
+      var dots = document.createElement("div");
+      dots.className = "chx-dots";
+      dots.setAttribute("aria-hidden", "true");
+      for (var k = 0; k < N; k++) dots.appendChild(document.createElement("i"));
+      function navBtn(dir, label, d) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "chx-nav";
+        b.setAttribute("aria-label", label);
+        b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
+        b.addEventListener("click", function () { select(cur + dir, false); });
+        return b;
+      }
+      pager.appendChild(dots);
+      pager.appendChild(navBtn(-1, "前の相談例へ", "M15 5l-7 7 7 7"));
+      pager.appendChild(navBtn(1, "次の相談例へ", "M9 5l7 7-7 7"));
+      wrap.appendChild(pager);
+      var dotEls = dots.children;
+
+      /* 狭幅（横スクロールのタブ列）で選択中タブを見える位置へ */
+      function reveal(t) {
+        if (idx.scrollWidth <= idx.clientWidth) return;       /* 縦一覧のとき */
+        var x = t.offsetLeft - (idx.clientWidth - t.offsetWidth) / 2;
+        var opt = { left: Math.max(0, x), behavior: rm.matches ? "auto" : "smooth" };
+        if (typeof idx.scrollTo === "function") idx.scrollTo(opt);
+        else idx.scrollLeft = opt.left;
+      }
+
+      function select(i, focus) {
+        i = (i + N) % N;
+        cur = i;
+        tabs.forEach(function (t, k) {
+          var on = k === i;
+          t.setAttribute("aria-selected", on ? "true" : "false");
+          t.tabIndex = on ? 0 : -1;
+          panels[k].classList.toggle("is-active", on);
+          panels[k].hidden = false;                       /* 表示制御はCSS（visibility）に一本化 */
+          panels[k].setAttribute("aria-hidden", on ? "false" : "true");
+          dotEls[k].classList.toggle("on", on);
+        });
+        if (focus) tabs[i].focus();
+        reveal(tabs[i]);
+      }
+
+      tabs.forEach(function (t, i) {
+        t.addEventListener("click", function () { select(i, false); });
+        t.addEventListener("keydown", function (e) {
+          var key = e.key, to = null;
+          if (key === "ArrowDown" || key === "ArrowRight") to = cur + 1;
+          else if (key === "ArrowUp" || key === "ArrowLeft") to = cur - 1;
+          else if (key === "Home") to = 0;
+          else if (key === "End") to = N - 1;
+          if (to === null) return;
+          e.preventDefault();
+          select(to, true);
+        });
+      });
+
+      box.classList.add("chx-ready");
+      select(cur, false);
     });
   })();
 })();
