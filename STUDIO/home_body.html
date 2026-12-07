@@ -97,54 +97,94 @@
         <h2>相談例</h2>
       </div>
 
-      <!-- ▼ 枠とチェックは「.chl > li」（子結合子）で限定されているため、
-             入れ子の .chl-pts には描かれない。子孫セレクタへ戻さないこと。
-             本文は「1文＝1 li」。文を足す／割る場合も <br> は使わない -->
-      <ul class="chl rv" data-mo-stagger>
-        <li>
-          <h3>自社のやりたいことに伴走してくれる委託先が少ない</h3>
-          <ul class="chl-pts">
-            <li>各種提案や業務支援を行ってくれる委託先はいるが、自社の成長戦略や現場業務に寄り添ってコミットしてくれる委託先が少ない。</li>
-            <li>提案が委託先のサービスに限定されるケースが多く、自社がやりたいことを全体的には伴走してくれない。</li>
-          </ul>
-        </li>
-        <li>
-          <h3>CxO人材の不足、または、リソースが不足している</h3>
-          <ul class="chl-pts">
-            <li>会社全体を見渡せる、戦略設計ができる、推進力がある人材が不足している。</li>
-            <li>CxO不在のプロジェクトが会社の全体最適で検討しきれず、現場判断による個別最適で進んでしまう。</li>
-            <li>事業計画や方針に基づき、業務やシステムの要件に落としても、抜け漏れが多くエラーが都度発生する。</li>
-          </ul>
-        </li>
-        <li>
-          <h3>セキュリティを担保したいが、どこから手を付けるべきか分からない</h3>
-          <ul class="chl-pts">
-            <li>自社システムや利用SaaSのセキュリティ懸念はあるものの、懸念事項をどのように解消していけば良いか分からない。</li>
-            <li>情報セキュリティにおける人的・物理的な対応も視野にはあるが、運用までの設計や実施まで手が回らない。</li>
-          </ul>
-        </li>
-        <li>
-          <h3>業務の標準化ができておらず、運用や育成コストが最適化されない</h3>
-          <ul class="chl-pts">
-            <li>事業拡大や組織変更に伴う運用フローの見直しやルール変更により、業務フローが変更されても現場の工数不足でルール化ができず、口伝での情報共有や育成になっている。</li>
-            <li>業務を外注するにあたり、簡単な業務でも文書化できていないことで、余分なコミュニケーションが発生したり、外注業務の品質担保ができない。</li>
-          </ul>
-        </li>
-        <li>
-          <h3>業務改善、システム導入ができても定着しない</h3>
-          <ul class="chl-pts">
-            <li>コンサルやSierによる運用見直しやシステム導入が完了しても、現場が運用に合わせきれず形骸化してしまう、または、最大効率での運用ができず、別の運用やシステムでカバーしている。</li>
-            <li>個別最適による業務改善やシステム導入がなされ、事業拡大や組織変更に伴う変革に耐えられず、全体的な見直しが発生してしまう。</li>
-          </ul>
-        </li>
-        <li>
-          <h3>そもそも誰に何を頼めばよいか分からない</h3>
-          <ul class="chl-pts">
-            <li>会社を成長させるにあたり、事業戦略を見直すべきなのか、現場の改善で利益率は改善するのか、会社全体のセキュリティは担保されるのか等、会社として何から手をつけるべきかが判断しづらい。</li>
-            <li>外部へ相談しても、戦略立案、DX推進など手段が同じで比較にならず、そもそも投資が必要なのかを相談できる相手がいない。</li>
-          </ul>
-        </li>
-      </ul>
+      <!-- ▼ インデックス＋詳細パネル（.chx）
+             ・見た目は common.css §9、挙動は common.js §15 が唯一の正
+             ・[data-chx] が JS の起動フック。外すと「全件縦積み」の静的表示に落ちる
+               （JS無効時・読み込み失敗時も同じ表示になる＝内容は必ず読める）
+             ・.chx に data-mo-stagger を付けないこと。一覧とパネルが
+               別々にリビールされ、枠の内側だけが先に出て見える
+             ・タブ（.chx-tab）とパネル（.chx-panel）は id / aria-controls /
+               aria-labelledby で 1対1。件数を増減する場合は両方を同時に直すこと
+             ・初期表示は aria-selected="true" と .is-active を付けた1件。
+               2件以上に付けないこと
+             ・本文は現行の文言から一字も変えていない。<mark> は「核心フレーズ」の
+               指定のみ（金の下線マーカー）。外しても表示は崩れない
+             ・本文は「1文＝1 li」（現行 .chl-pts と同じ規則）。<br> は使わない
+             ・送りボタンと進捗ドット（.chx-pager）は common.js §15 が生成する。
+               ここに手書きしないこと -->
+      <div class="chx rv" data-chx>
+        <div class="chx-idx" role="tablist" aria-label="相談例の一覧" aria-orientation="vertical">
+          <button class="chx-tab" type="button" role="tab" id="chx-t1" aria-controls="chx-p1" aria-selected="true" tabindex="0">
+            <span class="no">01</span><span class="tt">自社のやりたいことに伴走してくれる委託先が少ない</span>
+          </button>
+          <button class="chx-tab" type="button" role="tab" id="chx-t2" aria-controls="chx-p2" aria-selected="false" tabindex="-1">
+            <span class="no">02</span><span class="tt">CxO人材の不足、または、リソースが不足している</span>
+          </button>
+          <button class="chx-tab" type="button" role="tab" id="chx-t3" aria-controls="chx-p3" aria-selected="false" tabindex="-1">
+            <span class="no">03</span><span class="tt">セキュリティを担保したいが、どこから手を付けるべきか分からない</span>
+          </button>
+          <button class="chx-tab" type="button" role="tab" id="chx-t4" aria-controls="chx-p4" aria-selected="false" tabindex="-1">
+            <span class="no">04</span><span class="tt">業務の標準化ができておらず、運用や育成コストが最適化されない</span>
+          </button>
+          <button class="chx-tab" type="button" role="tab" id="chx-t5" aria-controls="chx-p5" aria-selected="false" tabindex="-1">
+            <span class="no">05</span><span class="tt">業務改善、システム導入ができても定着しない</span>
+          </button>
+          <button class="chx-tab" type="button" role="tab" id="chx-t6" aria-controls="chx-p6" aria-selected="false" tabindex="-1">
+            <span class="no">06</span><span class="tt">そもそも誰に何を頼めばよいか分からない</span>
+          </button>
+        </div>
+        <div class="chx-panels">
+          <section class="chx-panel is-active" role="tabpanel" id="chx-p1" aria-labelledby="chx-t1" tabindex="0" data-no="01">
+            <p class="chx-lb">CASE 01 / 06</p>
+            <h3>自社のやりたいことに伴走してくれる委託先が少ない</h3>
+            <ul class="chx-pts">
+              <li>各種提案や業務支援を行ってくれる委託先はいるが、自社の成長戦略や現場業務に寄り添って<mark>コミットしてくれる委託先が少ない</mark>。</li>
+              <li>提案が委託先のサービスに限定されるケースが多く、自社がやりたいことを<mark>全体的には伴走してくれない</mark>。</li>
+            </ul>
+          </section>
+          <section class="chx-panel" role="tabpanel" id="chx-p2" aria-labelledby="chx-t2" tabindex="0" data-no="02">
+            <p class="chx-lb">CASE 02 / 06</p>
+            <h3>CxO人材の不足、または、リソースが不足している</h3>
+            <ul class="chx-pts">
+              <li>会社全体を見渡せる、戦略設計ができる、<mark>推進力がある人材が不足</mark>している。</li>
+              <li>CxO不在のプロジェクトが会社の全体最適で検討しきれず、現場判断による<mark>個別最適で進んでしまう</mark>。</li>
+              <li>事業計画や方針に基づき、業務やシステムの要件に落としても、<mark>抜け漏れが多くエラーが都度発生</mark>する。</li>
+            </ul>
+          </section>
+          <section class="chx-panel" role="tabpanel" id="chx-p3" aria-labelledby="chx-t3" tabindex="0" data-no="03">
+            <p class="chx-lb">CASE 03 / 06</p>
+            <h3>セキュリティを担保したいが、どこから手を付けるべきか分からない</h3>
+            <ul class="chx-pts">
+              <li>自社システムや利用SaaSのセキュリティ懸念はあるものの、懸念事項を<mark>どのように解消していけば良いか分からない</mark>。</li>
+              <li>情報セキュリティにおける人的・物理的な対応も視野にはあるが、<mark>運用までの設計や実施まで手が回らない</mark>。</li>
+            </ul>
+          </section>
+          <section class="chx-panel" role="tabpanel" id="chx-p4" aria-labelledby="chx-t4" tabindex="0" data-no="04">
+            <p class="chx-lb">CASE 04 / 06</p>
+            <h3>業務の標準化ができておらず、運用や育成コストが最適化されない</h3>
+            <ul class="chx-pts">
+              <li>事業拡大や組織変更に伴う運用フローの見直しやルール変更により、業務フローが変更されても現場の工数不足でルール化ができず、<mark>口伝での情報共有や育成</mark>になっている。</li>
+              <li>業務を外注するにあたり、簡単な業務でも文書化できていないことで、余分なコミュニケーションが発生したり、<mark>外注業務の品質担保ができない</mark>。</li>
+            </ul>
+          </section>
+          <section class="chx-panel" role="tabpanel" id="chx-p5" aria-labelledby="chx-t5" tabindex="0" data-no="05">
+            <p class="chx-lb">CASE 05 / 06</p>
+            <h3>業務改善、システム導入ができても定着しない</h3>
+            <ul class="chx-pts">
+              <li>コンサルやSierによる運用見直しやシステム導入が完了しても、現場が運用に合わせきれず<mark>形骸化してしまう</mark>、または、最大効率での運用ができず、別の運用やシステムでカバーしている。</li>
+              <li>個別最適による業務改善やシステム導入がなされ、事業拡大や組織変更に伴う変革に耐えられず、<mark>全体的な見直しが発生してしまう</mark>。</li>
+            </ul>
+          </section>
+          <section class="chx-panel" role="tabpanel" id="chx-p6" aria-labelledby="chx-t6" tabindex="0" data-no="06">
+            <p class="chx-lb">CASE 06 / 06</p>
+            <h3>そもそも誰に何を頼めばよいか分からない</h3>
+            <ul class="chx-pts">
+              <li>会社を成長させるにあたり、事業戦略を見直すべきなのか、現場の改善で利益率は改善するのか、会社全体のセキュリティは担保されるのか等、会社として<mark>何から手をつけるべきかが判断しづらい</mark>。</li>
+              <li>外部へ相談しても、戦略立案、DX推進など手段が同じで比較にならず、そもそも<mark>投資が必要なのかを相談できる相手がいない</mark>。</li>
+            </ul>
+          </section>
+        </div>
+      </div>
 
       <p class="chl-note rv">CFIでは上記課題に対して、<em>仲間意識を持って伴走</em>します。</p>
     </div>
