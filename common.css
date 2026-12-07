@@ -9,6 +9,7 @@
      §15（.case の高さ揃え）が §13/§14 の margin-top を同詳細度で
      後勝ちで打ち消している。並べ替えると区切り線の位置がずれる。
      §15-2（CASESスライダー）は §12/§15 の .case を上書きするため最後尾
+   ・§9（CHALLENGES）は .chx（インデックス＋詳細パネル）。common.js §15 と対
    ・§24（動きを減らす設定）は必ずファイル末尾。§19 の初期状態
      （opacity:0 / dashoffset 等）を最終状態へ固定している
    ・ページ側HEADで再定義しないこと：
@@ -508,69 +509,152 @@ nav a.gnav:hover::after{width:100%}
   border:1px solid var(--line);border-radius:2px;padding:3px 8px}
 
 /* ============================================================
-   9. CHALLENGES
-      ・チェックマークは ::before で作図（SVG symbol は追加しない方針）
-      ・カード地色は --panel ではなく --navy（不透明）。
-        .sec-grid 上に置くため、半透明にすると格子柄が透ける
-      ・枠とチェックマークは「.chl > li」（子結合子）で限定している。
-        本文の箇条書き（.chl-pts > li）は入れ子リストだが、子結合子の
-        おかげで枠・チェックは描かれない。子孫セレクタへ戻さないこと。
-        §24 も同じ形に揃えること
+   9. CHALLENGES（インデックス＋詳細パネル／.chx）
+      ・挙動は common.js §15 が唯一の正。JSが .chx に .chx-ready を
+        付けたときだけ「左：一覧／右：詳細」の2カラムになる
+      ・.chx-ready が無い状態（JS無効・読み込み失敗・起動前）は
+        全パネルを縦に積んだ静的表示。内容は必ず読める。
+        この既定表示を消さないこと（opacity:0 等で隠さない）
+      ・パネルは .chx-panels の同一セル（grid-area:1/1）に重ねている。
+        高さは最も長いパネルで確定するため、切替でページ高が変わらない
+        （下の SERVICE 以降が上下に跳ねない）。position:absolute に戻さないこと
+      ・カード地色は --navy（不透明）。.sec-grid の格子柄を透かさないため
+      ・<mark> の下線マーカーは静止表示。background-size の補間は
+        冒頭の原則（width・background-* の連続変化は使わない）に反するため
+        アニメーションさせないこと。出現はパネルのフェードに任せる
+      ・旧カード型（.chl / .chl-pts）は parking.css へ退避した。
+        §24 の「.chl > li::before」の打ち消しも同時に外している
    ============================================================ */
-.chl{
-  /* ▼ 位置決めダイヤル（触るのはここだけ）
-       --chl-pl    … カード左パディング。チェックと本文の共通基準
-       --chl-dot   … 本文ドット（●）の直径
-       --chl-dot-x … 本文左端からドット左端までの距離（負値＝左へ）
-         既定 -11px は「チェックマーク右端（回転後の実効位置 約38px）」と
-         「本文左端（=--chl-pl 54px）」の中間。--chl-pl または
-         li::before の left/width を変えたら必ずここも再計算すること
-       --chl-lh    … 本文行間。ドットの縦位置 calc がこの値を参照する */
-  --chl-pl:54px;
-  --chl-dot:7px;
-  --chl-dot-x:-14px;
-  --chl-lh:1.9;
-  display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap)}
-.chl > li{position:relative;background:var(--navy);border:1px solid var(--line);
-  border-radius:3px;padding:26px 24px 24px var(--chl-pl);
-  transition:border-color .3s,transform .3s}
-.chl > li:hover{border-color:rgba(201,166,104,.50);transform:translateY(-3px)}
-/* ▼ チェックマーク（装飾）。削除しないこと。
-     §24 の打ち消しは rotate(-45deg) を保持したまま scale だけを戻す */
-.chl > li::before{content:"";position:absolute;left:22px;top:34px;
-  width:15px;height:8px;border-left:2px solid var(--accent-2);
-  border-bottom:2px solid var(--accent-2);
-  opacity:0;transform:rotate(-45deg) scale(.3);
-  transition:transform .5s var(--mo-ease) .18s,opacity .3s ease .18s}
-.chl > li.on::before,html.cfi-fallback .chl > li::before{
-  opacity:1;transform:rotate(-45deg) scale(1)}
-.chl > li.on:hover::before{transform:rotate(-45deg) scale(1.14)}
-.chl h3{font-size:14.5px;font-weight:700;line-height:1.7}
-.chl :is(p,.chl-pts){margin-top:10px;font-size:13px;color:var(--muted);
-  line-height:var(--chl-lh)}
+.chx{
+  /* ▼ 調整ダイヤル（触るのはここだけ）
+       --chx-idx  … 一覧カラムの比率（右の詳細は残り）
+       --chx-pad  … 詳細パネルの内側余白
+       --chx-meas … 本文の最大行長（全角約36字。広げると読みにくくなる） */
+  --chx-idx:5fr;
+  --chx-pad:48px 52px 40px;
+  --chx-meas:36em;
+  position:relative;background:var(--navy);border:1px solid var(--line);
+  border-radius:3px}
 
-/* ▼ 本文の箇条書き（文章単位で先頭に ● を付ける）
-     ・● は装飾のため content:"" で作る（読み上げに載せない）
-     ・絶対配置にすることで、折り返し2行目以降は本文左端（h3 と同じ位置）へ
-       自動で揃う。text-indent やパディングで作らないこと
-     ・縦位置は1行目の行ボックス中央。--chl-lh と font-size に連動する */
-.chl-pts{display:grid;gap:7px}
-.chl-pts > li{position:relative}
-.chl-pts > li::before{content:"";position:absolute;
-  left:var(--chl-dot-x);
-  top:calc((var(--chl-lh) * 1em - var(--chl-dot)) / 2);
-  width:var(--chl-dot);height:var(--chl-dot);border-radius:50%;
-  background:var(--accent-2);opacity:.85}
+/* --- 静的表示（JS未起動時の既定） --- */
+.chx-idx{display:none}
+.chx-panels{display:grid}
+.chx-panel{padding:32px 28px;border-top:1px solid var(--line)}
+.chx-panel:first-child{border-top:0}
 
+/* --- 2カラム表示（JS起動後） --- */
+.chx.chx-ready{display:grid;grid-template-columns:minmax(0,var(--chx-idx)) minmax(0,7fr);
+  overflow:hidden}
+.chx-ready .chx-idx{display:block;border-right:1px solid var(--line)}
+.chx-ready .chx-panels{grid-template-rows:1fr auto;position:relative}
+.chx-ready .chx-panel{grid-area:1/1;padding:var(--chx-pad);border-top:0;
+  opacity:0;visibility:hidden;transform:translateY(8px);
+  transition:opacity .45s var(--mo-ease),transform .45s var(--mo-ease),visibility 0s linear .45s}
+.chx-ready .chx-panel.is-active{opacity:1;visibility:visible;transform:none;
+  transition:opacity .45s var(--mo-ease) .06s,transform .45s var(--mo-ease) .06s,visibility 0s}
+
+/* --- 一覧（タブ） --- */
+.chx-tab{all:unset;box-sizing:border-box;cursor:pointer;position:relative;
+  display:grid;grid-template-columns:34px 1fr 10px;gap:10px;align-items:center;
+  width:100%;padding:20px 24px;border-bottom:1px solid var(--line);
+  transition:background-color .3s ease}
+.chx-tab:last-child{border-bottom:0}
+.chx-tab:hover{background:rgba(20,33,58,.55)}
+.chx-tab[aria-selected="true"]{background:var(--navy-2)}
+/* 選択中の縦ライン（装飾）。scaleY のみで動かす */
+.chx-tab::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;
+  background:var(--grad);transform:scaleY(0);transform-origin:top;
+  transition:transform .4s var(--mo-ease)}
+.chx-tab[aria-selected="true"]::before{transform:scaleY(1)}
+/* 右端のシェブロン（装飾） */
+.chx-tab::after{content:"";width:7px;height:7px;border-top:1px solid var(--accent-2);
+  border-right:1px solid var(--accent-2);transform:rotate(45deg);opacity:0;
+  transition:opacity .3s ease}
+.chx-tab[aria-selected="true"]::after{opacity:1}
+.chx-tab .no{font-family:var(--f-en);font-size:13px;font-weight:600;
+  letter-spacing:.04em;color:var(--muted);transition:color .3s ease}
+.chx-tab[aria-selected="true"] .no{color:var(--accent-2)}
+.chx-tab .tt{font-size:14.5px;font-weight:500;line-height:1.6;color:var(--muted);
+  word-break:auto-phrase;transition:color .3s ease}
+.chx-tab:hover .tt,.chx-tab[aria-selected="true"] .tt{color:var(--txt)}
+.chx-tab[aria-selected="true"] .tt{font-weight:700}
+.chx-tab:focus-visible{outline-offset:-3px}
+
+/* --- 詳細パネル --- */
+/* 背景の大きな番号（装飾）。data-no から描く。読み上げ対象外 */
+.chx-panel{position:relative}
+.chx-ready .chx-panel::before{content:attr(data-no);position:absolute;right:32px;top:20px;
+  font-family:var(--f-en);font-weight:700;font-size:96px;line-height:1;
+  color:rgba(201,166,104,.07);pointer-events:none}
+.chx-lb{font-family:var(--f-mono);font-size:11px;font-weight:500;letter-spacing:.18em;
+  color:var(--accent-2)}
+.chx-panel h3{position:relative;font-size:clamp(17px,1.8vw,22px);font-weight:700;
+  line-height:1.6;margin:12px 0 26px;max-width:20em}
+.chx-pts{display:grid;gap:18px;max-width:var(--chx-meas)}
+.chx-pts > li{position:relative;padding-left:22px;font-size:14.5px;line-height:2.05;
+  color:var(--muted)}
+.chx-pts > li::before{content:"";position:absolute;left:0;top:1.02em;width:10px;height:1px;
+  background:var(--accent-2)}
+.chx-pts mark{background:none;color:var(--txt);font-weight:500;
+  background-image:linear-gradient(transparent 62%,rgba(201,166,104,.34) 62%,
+    rgba(201,166,104,.34) 92%,transparent 92%);
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+.chx-panel:focus-visible{outline-offset:-3px}
+
+/* --- 送り／進捗（common.js §15 が生成） --- */
+.chx-pager{grid-row:2;display:flex;align-items:center;gap:18px;
+  padding:0 52px 36px}
+.chx-dots{display:flex;gap:6px;margin-right:auto}
+.chx-dots i{display:block;width:22px;height:2px;background:var(--line);
+  transform-origin:left;transition:background-color .3s ease,transform .4s var(--mo-ease)}
+.chx-dots i.on{background:var(--accent-2);transform:scaleX(1.6);margin-right:13px}
+.chx-nav{all:unset;box-sizing:border-box;cursor:pointer;width:40px;height:40px;
+  border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;
+  transition:border-color .3s ease,background-color .3s ease}
+.chx-nav:hover{border-color:rgba(201,166,104,.55);background:rgba(201,166,104,.06)}
+.chx-nav svg{width:16px;height:16px;fill:none;stroke:var(--txt);stroke-width:1.5}
+
+/* 締めの一文（現行どおり） */
 .chl-note{margin-top:36px;padding-left:22px;position:relative;
   font-size:15px;line-height:1.95;max-width:44em}
 .chl-note::before{content:"";position:absolute;left:0;top:.5em;bottom:.5em;
   width:2px;border-radius:2px;background:var(--grad)}
 .chl-note em{font-weight:700}
 
-@media (max-width:1024px){.chl{grid-template-columns:repeat(2,1fr)}}
+/* --- コンポーネント固有のブレークポイント --- */
+@media (max-width:1024px){
+  .chx{--chx-idx:4.5fr;--chx-pad:40px 36px 32px}
+  .chx-pager{padding:0 36px 30px}
+}
+/* ▼ 768px 以下：一覧を横スクロールのタブ列に切り替え、詳細を下に置く
+     ・overflow-y:hidden と overscroll-behavior は §19-3 と同じ理由
+       （縦ラッチ防止）。片方だけ外さないこと
+     ・選択中タブを見える位置へ寄せるのは common.js §15（scrollTo）。
+       scrollIntoView は使わない（STUDIO の外枠ごとスクロールするため） */
+@media (max-width:768px){
+  .chx.chx-ready{grid-template-columns:1fr}
+  .chx-ready .chx-idx{display:flex;overflow-x:auto;overflow-y:hidden;
+    overscroll-behavior-x:contain;scroll-snap-type:x proximity;
+    border-right:0;border-bottom:1px solid var(--line);
+    scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .chx-ready .chx-idx::-webkit-scrollbar{display:none}
+  .chx-tab{flex:0 0 68%;grid-template-columns:28px 1fr;align-items:start;
+    padding:16px 18px;border-bottom:0;border-right:1px solid var(--line);
+    scroll-snap-align:start}
+  .chx-tab:last-child{border-right:0}
+  .chx-tab::before{top:auto;left:0;right:0;bottom:0;width:auto;height:2px;
+    transform:scaleX(0);transform-origin:left}
+  .chx-tab[aria-selected="true"]::before{transform:scaleX(1)}
+  .chx-tab::after{display:none}
+  .chx-tab .tt{font-size:13px;line-height:1.55;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .chx{--chx-pad:28px 22px 24px}
+  .chx-ready .chx-panel::before{font-size:64px;right:18px;top:14px}
+  .chx-pts{gap:14px}
+  .chx-pts > li{font-size:14px;line-height:2}
+  .chx-pager{padding:0 22px 24px}
+}
 @media (max-width:600px){
-  .chl{grid-template-columns:1fr}
   .chl-note{font-size:14.5px}
 }
 
@@ -1509,8 +1593,9 @@ html.cfi-pp #cfi-top{position:relative;z-index:3 !important}
 
   /* コンポーネント別 */
   .svc .ico{stroke-dasharray:none!important;stroke-dashoffset:0!important}
-  /* 「.chl > li」であること（§9 と揃えること） */
-  .chl > li::before{opacity:1!important;transform:rotate(-45deg)!important}
+  /* CHALLENGES（§9）：パネル切替は即時。選択ラインは最終状態で固定 */
+  .chx-ready .chx-panel{transition:none!important}
+  .chx-tab::before{transition:none!important}
   .v-why .vw-bg{transition:none!important;transform:none!important;scale:1!important}
   .v-why .vw-body,
   .case .cs-steps > div,.case .eng-meta > div{opacity:1!important;translate:0!important}
